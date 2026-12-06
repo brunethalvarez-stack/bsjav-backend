@@ -136,7 +136,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     ]
 
     lines = []
-    chunk_size = 4
+    chunk_size = 3  # 3 palabras por línea: con 4, las líneas largas se cortan en el borde a 720p.
     for i in range(0, len(clip_words), chunk_size):
         chunk = clip_words[i:i + chunk_size]
         if not chunk:
