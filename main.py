@@ -2,6 +2,7 @@ import os
 import json
 import uuid
 import shutil
+import gc
 import subprocess
 import requests
 from typing import Optional, List
@@ -55,6 +56,19 @@ def get_whisper_model():
     if _whisper_model is None:
         _whisper_model = WhisperModel("tiny", device="cpu", compute_type="int8")
     return _whisper_model
+
+
+def unload_whisper_model():
+    """Libera el modelo Whisper de la memoria antes de renderizar con FFmpeg.
+
+    En Render Free (512 MB) el modelo cargado + FFmpeg a 1080p superan la
+    memoria y el contenedor muere (502). Sin el modelo cargado, el render cabe.
+    La próxima transcripción lo vuelve a cargar (tarda unos segundos).
+    """
+    global _whisper_model
+    if _whisper_model is not None:
+        _whisper_model = None
+        gc.collect()
 
 
 def resolve_key(env_name: str, req_value: str) -> str:
@@ -609,6 +623,10 @@ def render_vertical_clip(req: RenderClipRequest):
     if not video_path or not os.path.exists(video_path):
         raise HTTPException(status_code=400, detail="Archivo fuente no disponible")
 
+    # Liberar Whisper antes de FFmpeg: si no, el render a 1080p se queda sin
+    # memoria en el plan gratis y tumba el servidor (502).
+    unload_whisper_model()
+
     duration = max(1.0, req.end_time - req.start_time)
     out_filename = f"BSJAV_{req.job_id}_clip{req.clip_index}_{uuid.uuid4().hex[:4]}.mp4"
     out_path = os.path.join(EXPORTS_DIR, out_filename)
@@ -628,6 +646,7 @@ def render_vertical_clip(req: RenderClipRequest):
 
     cmd = [
         "ffmpeg", "-y",
+        "-threads", "1",
         "-ss", str(req.start_time),
         "-t", str(duration),
         "-i", video_path,
