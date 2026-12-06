@@ -614,7 +614,12 @@ def get_job_status(job_id: str):
 
 @app.post("/api/render-clip")
 def render_vertical_clip(req: RenderClipRequest):
-    """Recorta, convierte a 9:16 HD 1080x1920 con fondo desenfocado y quema subtítulos karaoke."""
+    """Recorta, convierte a 9:16 HD 720x1280 con fondo desenfocado y quema subtítulos karaoke.
+
+    720p a propósito: el export a 1080p con blur supera los 512 MB del plan
+    gratis de Render y tumba el servidor (OOM verificado dos veces en Events).
+    720p sigue siendo HD y cabe en memoria.
+    """
     if req.job_id not in JOBS:
         raise HTTPException(status_code=404, detail="Sesión de video expirada o no encontrada")
 
@@ -632,10 +637,11 @@ def render_vertical_clip(req: RenderClipRequest):
     out_path = os.path.join(EXPORTS_DIR, out_filename)
     ass_path = os.path.join(WORKDIR, req.job_id, f"subs_{req.clip_index}.ass")
 
-    # Filtro 9:16 profesional: fondo con zoom + blur y video principal centrado sin deformar
+    # Filtro 9:16: fondo con zoom + blur y video principal centrado sin deformar.
+    # 720p (no 1080p): a 1080p el blur se come la RAM y el contenedor muere.
     vf_chain = (
-        "[0:v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=25:10[bg];"
-        "[0:v]scale=1080:-2:force_original_aspect_ratio=decrease[fg];"
+        "[0:v]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,boxblur=15:8[bg];"
+        "[0:v]scale=720:-2:force_original_aspect_ratio=decrease[fg];"
         "[bg][fg]overlay=(W-w)/2:(H-h)/2"
     )
 
