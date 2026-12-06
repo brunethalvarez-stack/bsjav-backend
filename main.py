@@ -637,10 +637,12 @@ def render_vertical_clip(req: RenderClipRequest):
     out_path = os.path.join(EXPORTS_DIR, out_filename)
     ass_path = os.path.join(WORKDIR, req.job_id, f"subs_{req.clip_index}.ass")
 
-    # Filtro 9:16: fondo con zoom + blur y video principal centrado sin deformar.
-    # 720p (no 1080p): a 1080p el blur se come la RAM y el contenedor muere.
+    # Filtro 9:16: fondo con zoom + desenfoque suave y video principal centrado.
+    # 720p (no 1080p) y SIN boxblur: el blur se come la RAM y tumbó el
+    # servidor dos veces (OOM verificado). El desenfoque se logra bajando el
+    # fondo a 180x320 y volviéndolo a subir: se ve borroso y usa poca memoria.
     vf_chain = (
-        "[0:v]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,boxblur=15:8[bg];"
+        "[0:v]scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,scale=180:320,scale=720:1280[bg];"
         "[0:v]scale=720:-2:force_original_aspect_ratio=decrease[fg];"
         "[bg][fg]overlay=(W-w)/2:(H-h)/2"
     )
