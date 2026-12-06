@@ -120,12 +120,12 @@ def generate_karaoke_ass(words: list, start_offset: float, end_offset: float, as
     """Genera un archivo de subtítulos .ASS con efecto resaltado palabra por palabra."""
     header = f"""[Script Info]
 ScriptType: v4.00+
-PlayResX: 1080
-PlayResY: 1920
+PlayResX: 720
+PlayResY: 1280
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Default,DejaVu Sans,68,&H00FFFFFF,{highlight_color},&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,340,1
+Style: Default,DejaVu Sans,48,&H00FFFFFF,{highlight_color},&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3,2,2,40,40,200,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
